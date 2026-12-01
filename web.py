@@ -10,7 +10,7 @@ import re
 import shutil
 from pathlib import Path
 
-from book import HERE, alias, die, find_family, inline, slugify, to_pt
+from book import HERE, alias, die, find_family, inline, pandoc, slugify, to_pt
 
 
 def book_folder(root, cfg, out=None):
@@ -108,20 +108,6 @@ def linked(text):
                   text)
 
 
-# The shelf's "Made with Bjook" page. Written by him; edit here, not in the
-# built site.
-ABOUT = [
-    "I made these books with Bjook, a tool I wrote for myself. I write each "
-    "poem as a plain text file. Bjook sets them in a typeface, lays out the "
-    "pages, and makes three things: a PDF of the book, a booklet to print "
-    "double-sided, fold and staple, and this website. It makes newspapers too.",
-    'The code is on GitHub: <a href="https://github.com/bjornmeansbear/bjook">'
-    "github.com/bjornmeansbear/bjook</a>",
-    "It fits how I make books and probably nobody else\u2019s. Fork it if it is "
-    "useful to you. I can\u2019t offer support.",
-]
-
-
 def write_shelf(out, shelf_title="Bjorn Means Book", smart=True):
     """The pages every book in a site folder shares: the shelf at the front,
     listing each book that has a book.json, newest first, and the page about
@@ -170,7 +156,7 @@ def write_shelf(out, shelf_title="Bjorn Means Book", smart=True):
         "Bjook", "\n".join([
             f'<header class="head"><a href="index.html">{inline(shelf_title, smart)}</a></header>',
             "<main><h1>Bjook</h1>",
-            *(f"<p>{p}</p>" for p in ABOUT),
+            pandoc((HERE / "about.md").read_text(), smart),   # the page's text: edit about.md
             "</main>"]),
         ["kit.css", "bjook.css"], description="The tool that makes these books."))
     print(f"-> {out / 'index.html'}\n   the shelf: {len(books)} book{'s' if len(books) != 1 else ''}")
