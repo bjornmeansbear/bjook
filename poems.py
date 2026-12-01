@@ -11,7 +11,7 @@ import shutil
 import time
 import urllib.request
 
-from book import (HERE, alias, all_faces, book_families, die, document,
+from book import (HERE, alias, frontmatter, all_faces, book_families, die, document,
                   inline, page_css, page_of_anchors, rasterize, render, slugify,
                   snapshot, stamp_now, to_pt, write_preview)
 from web import book_folder, finish_book, linked, series_head, web_page
@@ -56,15 +56,7 @@ def head(cfg, label=None):
 def read_poem(path):
     """A poem file: optional ---frontmatter--- (title, arena, date), then the
     lines. A blank line is a stanza break."""
-    text = path.read_text()
-    meta = {}
-    m = re.match(r"---\n(.*?)\n---\n?", text, re.S)
-    if m:
-        for line in m.group(1).splitlines():
-            if ":" in line:
-                k, v = line.split(":", 1)
-                meta[k.strip()] = v.strip()
-        text = text[m.end():]
+    meta, text = frontmatter(path.read_text())
     stanzas = [s.split("\n") for s in re.split(r"\n\s*\n", text.strip("\n")) if s.strip()]
     return {"file": path.name, "slug": slugify(path.stem), "title": meta.get("title", ""),
             "meta": meta, "stanzas": [[l.rstrip() for l in s] for s in stanzas]}

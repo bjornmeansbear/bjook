@@ -174,6 +174,38 @@ def space_dashes(text):
     return re.sub(r"—[ \t]*(?=[^\s”’)\]}.,;:!?])", "— ", text)
 
 
+def frontmatter(text):
+    """The settings at the top of a text file, between --- lines: flat
+    `key: value` pairs (indented lines, like a list under a key, are
+    skipped). Returns them and the text after."""
+    m = re.match(r"---\n(.*?)\n---\n?", text, re.S)
+    if not m:
+        return {}, text
+    meta = {}
+    for line in m.group(1).splitlines():
+        key, colon, value = line.partition(":")
+        if colon and not line.startswith((" ", "\t")):
+            meta[key.strip()] = value.strip()
+    return meta, text[m.end():]
+
+
+def pandoc(text, smart, extensions=""):
+    """Markdown into HTML through pandoc. With `smart`, curly quotes and
+    ellipses from pandoc, then every dash used as punctuation spaced the
+    house way. `extensions` adds pandoc's, e.g. "+pipe_tables"."""
+    fmt = "markdown" + extensions + ("+smart" if smart else "-smart")
+    try:
+        out = subprocess.run(["pandoc", "-f", fmt, "-t", "html5", "--wrap=none"],
+                             input=text, capture_output=True, text=True)
+    except FileNotFoundError:
+        die("pandoc isn't installed — brew install pandoc")
+    if out.returncode:
+        die(f"pandoc failed:\n{out.stderr}")
+    if not smart:
+        return out.stdout
+    return re.sub(r">([^<]+)<", lambda m: ">" + space_dashes(m.group(1)) + "<", out.stdout)
+
+
 def inline(text, smart):
     if smart:
         text = smarten(text)

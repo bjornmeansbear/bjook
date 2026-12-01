@@ -12,12 +12,11 @@ across the fold of a spread. See RULES.md "Bjook".
 import html
 import io
 import re
-import subprocess
 from pathlib import Path
 
 from book import (all_faces, book_families, die, document, page_css,
                   page_of_anchors, rasterize, render, slugify, snapshot,
-                  space_dashes, stamp_now, to_pt, write_preview)
+                  frontmatter, pandoc, stamp_now, to_pt, write_preview)
 
 DEFAULTS = {
     "page": {                            # printnewspaper.com tabloid
@@ -118,23 +117,14 @@ def markdown(path, smart, until=""):
     quotes and ellipses from pandoc, then every dash used as punctuation set
     as a spaced em dash, the same as in the poems. `until` stops at the first
     line that starts with it, so notes kept under a draft don't print."""
-    text = path.read_text()
-    text = re.sub(r"\A---\n.*?\n---\n", "", text, flags=re.S)     # frontmatter
+    _, text = frontmatter(path.read_text())
     if until:
         lines = text.split("\n")
         cut = next((i for i, l in enumerate(lines) if l.strip().startswith(until)), len(lines))
         text = "\n".join(lines[:cut])
     if smart:
         text = re.sub(r"(?<=\S)--(?=\S)|(?<=\s)--(?=\s)", "—", text)
-    fmt = "markdown+smart" if smart else "markdown-smart"
-    try:
-        out = subprocess.run(["pandoc", "-f", fmt, "-t", "html5", "--wrap=none"],
-                             input=text, capture_output=True, text=True, check=True).stdout
-    except FileNotFoundError:
-        die("pandoc isn't installed — brew install pandoc")
-    if smart:
-        out = re.sub(r">([^<]+)<", lambda m: ">" + space_dashes(m.group(1)) + "<", out)
-    return out
+    return pandoc(text, smart)
 
 
 def fill(page_html, root, smart):

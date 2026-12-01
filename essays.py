@@ -28,12 +28,10 @@ stay global across the whole book, so this runs pandoc once over the whole
 assembled document, not per chapter.
 """
 import re
-import subprocess
-from pathlib import Path
 
 from book import (alias, all_faces, die, document, margin_box, page_of_anchors,
-                  rasterize, slugify, snapshot, space_dashes, stamp_now,
-                  to_pt, write_preview)
+                  rasterize, slugify, snapshot, frontmatter, pandoc, stamp_now,
+                  write_preview)
 
 DEFAULTS = {
     "page": {                            # 6x9, no bleed
@@ -58,7 +56,6 @@ DEFAULTS = {
 }
 
 CHAPTER_RE = re.compile(r'\.md$')
-FRONTMATTER_RE = re.compile(r'^---\n(.*?)\n---\n', re.S)
 TODO_BLOCK_RE = re.compile(r'\n<!--\s*\nTO DO.*\Z', re.S)
 WORD_RE = re.compile(r"[A-Za-z']+")
 SENTENCE_SPLIT_RE = re.compile(r'(?<=[.!?])\s+')
@@ -93,22 +90,6 @@ def ordered_chapters(root):
 
 
 # --------------------------------------------------------------- frontmatter
-
-def parse_frontmatter(raw):
-    """Flat top-level `key: value` pairs only -- enough for title/part/
-    status/canonical. Indented list items (e.g. under `sources:`) ignored."""
-    m = FRONTMATTER_RE.match(raw)
-    if not m:
-        return {}, raw
-    meta = {}
-    for line in m.group(1).splitlines():
-        if line.startswith((" ", "\t")) or not line.strip():
-            continue
-        key, _, val = line.partition(":")
-        if _:
-            meta[key.strip()] = val.strip()
-    return meta, raw[m.end():]
-
 
 def namespace_footnotes(body, chapter_id):
     """Each chapter file is drafted standalone, so short footnote labels
@@ -315,7 +296,7 @@ def load_chapters(root):
     chapters = []
     for n, path in enumerate(ordered_chapters(root), 1):
         chapter_id = f"ch-{slugify(path.stem)}"
-        meta, raw_body = parse_frontmatter(path.read_text(encoding="utf-8"))
+        meta, raw_body = frontmatter(path.read_text(encoding="utf-8"))
         body = strip_todo_block(raw_body)
         body = namespace_footnotes(body, chapter_id)
         title = meta.get("title", path.stem)
@@ -376,21 +357,6 @@ def assembled_markdown(cfg, chapters):
             f'data-register="{c["register"]}" data-index="{c["num"]}" style="{style}">',
             kicker + heading, c["body"]))
     return "".join(out)
-
-
-def pandoc_html(markdown_text, smart):
-    fmt = "markdown+pipe_tables+hard_line_breaks+autolink_bare_uris" + ("+smart" if smart else "-smart")
-    try:
-        out = subprocess.run(["pandoc", "-f", fmt, "-t", "html5", "--wrap=none"],
-                             input=markdown_text, capture_output=True, text=True, check=True)
-    except FileNotFoundError:
-        die("pandoc isn't installed — brew install pandoc")
-    if out.returncode:
-        die(f"pandoc failed:\n{out.stderr}")
-    html_text = out.stdout
-    if smart:
-        html_text = re.sub(r">([^<]+)<", lambda m: ">" + space_dashes(m.group(1)) + "<", html_text)
-    return html_text
 
 
 # ------------------------------------------------------------------- CSS
@@ -459,7 +425,7 @@ def build(root, cfg, snap=None, quiet=False):
 
     smart = True
     markdown_text = assembled_markdown(cfg, chapters)
-    body = pandoc_html(markdown_text, smart)
+    body = pandoc(markdown_text, smart, "+pipe_tables+hard_line_breaks+autolink_bare_uris")
     body = group_footnotes(body, chapters)
 
     faces = all_faces([cfg["type"]["text"], cfg["type"]["text_alt"], cfg["type"]["mono"]],
