@@ -13,7 +13,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from book import (HERE, alias, all_faces, book_families, die, document, find_family,
+from book import (HERE, alias, series_head, all_faces, book_families, die, document, find_family,
                   inline, page_css, page_of_anchors, rasterize, render, slugify,
                   snapshot, stamp_now, to_pt, write_preview)
 
@@ -147,13 +147,18 @@ def book_html(cfg, poems, root, blanks=0):
                      f'<ol>{"".join(rows)}</ol></nav>')
     parts += [poem_html(poem, smart, end_mark=cfg["book"]["end_mark"]) for poem in poems]
     parts += ['<div class="blank"></div>'] * blanks
-    if cfg["book"]["colophon"] or cfg["book"]["closing"]:
+    if cfg["book"]["colophon"] or cfg["book"]["closing"] or cfg["number"]:
         back = ""
         if cfg["book"]["closing"]:
             back += f'<p class="book-closing">{inline(cfg["book"]["closing"], smart)}</p>'
         if cfg["book"]["colophon"]:
             paras = "".join(f"<p>{inline(p.strip(), smart)}</p>"
                             for p in cfg["book"]["colophon"].strip().split("\n\n"))
+        else:
+            paras = ""
+        if cfg["number"]:
+            paras += f"<p>{html.escape(cfg['number'])}</p>"
+        if paras:
             back += f'<div class="colophon">{paras}</div>'
         parts.append(f'<section class="back-page">{back}</section>')
     return document(cfg, "\n".join(parts), faces, root, "book.css", head(cfg))
@@ -343,18 +348,24 @@ def write_shelf(out, shelf_title="Bjorn Means Book", smart=True):
     shutil.copy2(HERE / "site.css", out / "bjook.css")
     books = sorted((json.loads(p.read_text()) for p in out.glob("*/book.json")),
                    key=lambda b: b["updated"], reverse=True)
+    # Numbered books first, in series order; the rest after, newest first.
+    books.sort(key=lambda b: (not b.get("number"), b.get("number", "")))
+    def label(b):
+        # The book's number on a card on the shelf's edge, as a library labels its shelves.
+        return f'<span class="label">{html.escape(b["number"])}</span>' if b.get("number") else ""
+
     def cover(b):
         # A book whose site made a picture of its cover stands as that picture.
         if b.get("cover_image"):
             return (f'<li><a class="cover cover-image" href="{b["path"]}/index.html" '
                     f'style="--w: {b["inches"][0]}; --h: {b["inches"][1]}">'
-                    f'<img src="{b["path"]}/{b["cover_image"]}" alt="{html.escape(b["title"])}"></a></li>')
+                    f'<img src="{b["path"]}/{b["cover_image"]}" alt="{html.escape(b["title"])}"></a>{label(b)}</li>')
         return (f'<li><a class="cover" href="{b["path"]}/index.html" style="--w: {b["inches"][0]}; '
         f'--h: {b["inches"][1]}; --cover: var(--{b["cover"]}); --font-title: \'{b["title_font"]}\'; '
         f'--font-head: \'{b["head_font"]}\'; --head-weight: {b["head_weight"]}">'
         f'<span class="cover-title">{inline(b["title"], smart)}</span>'
         f'<span class="cover-author" style="{html.escape(b["head_css"])}">{inline(b["author"], smart)}</span>'
-        "</a></li>")
+        f"</a>{label(b)}</li>")
     shelf = "".join(cover(b) for b in books)
     (out / "index.html").write_text(web_page(
         shelf_title,
@@ -426,7 +437,7 @@ def site(root, cfg, out=None, shelf_title="Bjorn Means Book"):
     rows = "".join(f'<li><a href="{p["slug"]}.html"><span class="toc-n">{i}</span>'
                    f'<span class="toc-title">{names[i - 1]}</span></a></li>'
                    for i, p in enumerate(poems, 1))
-    front = [f'<header class="head"><a href="../index.html">{inline(shelf_title, smart)}</a></header>',
+    front = [series_head("../index.html", shelf_title, cfg["number"], smart),
              f'<main><h1 class="book-title">{title}</h1>',
              f'<p class="book-author">{inline(cfg["author"], smart)}</p>',
              f'<nav class="contents" aria-label="Contents"><h2>Contents</h2><ol>{rows}</ol></nav>']
@@ -465,7 +476,8 @@ def site(root, cfg, out=None, shelf_title="Bjorn Means Book"):
         f".head {{ {h['css']} }}",
         own.read_text() if own.is_file() else ""]))
     (dest / "book.json").write_text(json.dumps({
-        "title": cfg["title"], "author": cfg["author"], "path": path, "poems": len(poems),
+        "title": cfg["title"], "author": cfg["author"], "number": cfg["number"],
+        "path": path, "poems": len(poems),
         "updated": datetime.date.today().isoformat(),
         # What the shelf needs to draw this book's cover.
         "inches": [round(to_pt(cfg["page"][k]) / 72, 3) for k in ("width", "height")],

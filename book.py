@@ -42,6 +42,9 @@ DEFAULTS = {
     "title": "Untitled",
     "author": "",
     "slug": "",
+    "number": "",       # the series number, e.g. "BMB 009": beside the shelf's name at the
+                        # top of the book's web page, on its label on the shelf, and as
+                        # the colophon's last line
     "page": {
         "width": "5.5in", "height": "8.5in",
         "top": "1.0in", "bottom": "1.5in",
@@ -183,6 +186,13 @@ def inline(text, smart):
 # ----------------------------------------------------------------- fonts
 
 @functools.cache
+def series_head(href, shelf_title, number, smart=True):
+    """The top of a book's web page: the shelf's name, linking back to it,
+    then the book's number in the series."""
+    n = f'<span class="number">{html.escape(number)}</span>' if number else ""
+    return f'<header class="head"><a href="{href}">{inline(shelf_title, smart)}</a>{n}</header>'
+
+
 def scan_fonts(directory):
     """Every .ttf/.otf under a directory -> (family, weight, italic, variable
     weight range or None, path). Reads the font's own name table, since one

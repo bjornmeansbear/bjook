@@ -4,6 +4,7 @@
 kind   = "shelf"
 title  = "Untitled"
 author = ""
+number = ""          # its number in your series, e.g. "BMB 010": on the site and in the colophon
 
 [page]                  # margins are for the pages after the shelf
 width   = "5.5in"

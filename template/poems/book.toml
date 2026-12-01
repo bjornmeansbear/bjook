@@ -2,6 +2,7 @@
 
 title  = "Untitled"
 author = ""
+number = ""          # its number in your series, e.g. "BMB 010": on the site and in the colophon
 arena  = ""          # are.na channel slug that `bjook fetch` pulls from
 
 [page]

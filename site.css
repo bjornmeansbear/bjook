@@ -54,6 +54,8 @@ a:hover { color: var(--color-accent-hover); }
   text-decoration: none;
 }
 .head a:hover { text-decoration: underline; }
+/* The book's number in the series, beside the way back to the shelf. */
+.head .number { display: inline-block; padding-block: 0.8125rem; }
 
 /* ---- A poem: flush left, long lines turn over with a hanging indent ---- */
 .poem-title {
@@ -163,8 +165,13 @@ a:hover { color: var(--color-accent-hover); }
    top the books stand on, over a thick dark front face. Dark brown on the
    light ground; in dark mode two lighter browns, since no brown dark enough
    to be called dark shows against brown-9. */
+/* The name stays put, as big as the window allows; the shelf and the
+   note under it scroll up over it, on the page's own ground. */
 .site-title {
-  font-size: clamp(3rem, 1rem + 11vw, 12rem);
+  position: sticky;
+  top: 0;
+  font-size: clamp(2.5rem, 13vw, 16rem);   /* "Bjorn Means" is about 6.1em: 13vw keeps it
+                                            inside the page's padding at any width */
   line-height: 0.95;
   letter-spacing: -0.02em;
   margin: 0;
@@ -195,6 +202,23 @@ a:hover { color: var(--color-accent-hover); }
   background: var(--board-top);
 }
 .shelf .rest { flex: 999 0 0; }
+.shelf,
+.shelf-note { position: relative; background: var(--color-bg); }
+/* A numbered book's label: a card on the board's edge, under its cover,
+   as a library labels its shelves. Card and ink stay put in dark mode,
+   like the covers (wjerk-black on wjerk-white, 13.7:1). */
+.shelf li { position: relative; }
+.shelf .label {
+  position: absolute;
+  top: 100%;                                     /* the board's face starts here */
+  margin-top: calc((var(--board) - 0.9375rem) / 2);   /* centered on it: the card is 15px tall */
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1;
+  padding: 0.125rem 0.3125rem;
+  background: var(--wjerk-white);
+  color: var(--wjerk-black);
+}
 
 /* A cover is the book's own page, to scale: its width and height in
    inches, its title and author in its own typefaces, on a pale kit tint.
@@ -247,4 +271,5 @@ a:hover { color: var(--color-accent-hover); }
 .shelf-note {
   margin: 0;
   padding: 1.5rem clamp(1.5rem, 6vw, 6rem) 3rem;
+  min-height: 60svh;   /* room to scroll, so the shelf can rise over the name */
 }

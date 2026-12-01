@@ -27,7 +27,7 @@ import unicodedata
 from pathlib import Path
 from types import SimpleNamespace
 
-from book import (alias, all_faces, book_families, die, document, page_css, rasterize,
+from book import (series_head, alias, all_faces, book_families, die, document, page_css, rasterize,
                   render, smarten, snapshot, stamp_now, to_pt, write_preview)
 from paper import markdown
 
@@ -267,7 +267,7 @@ def fills(cfg, books, shelf, date):
                for how, kinds in (("measured", {"measured"}), ("known", {"measured", "recorded"}),
                                   ("from_pages", {"pages"}), ("guessed", {"guessed"}))},
             "black": len(shelf.black), "faces": f'<ul class="faces">{faces}</ul>',
-            "title": cfg["title"], "author": cfg["author"]}
+            "title": cfg["title"], "author": cfg["author"], "number": cfg["number"]}
 
 
 def _plain(t):
@@ -889,7 +889,7 @@ def site(root, cfg, out=None, shelf_title="Bjorn Means Book"):
     rows = "".join(f'<li><a href="{f}">{e(label)}</a> <span>{e(note)}</span></li>' for f, label, note in files)
     links = "".join(f'<li><a href="{e(u)}">{e(l)}</a></li>' for l, u in w["links"])
     body = "\n".join([
-        f'<header class="head"><a href="../index.html">{inline(shelf_title, smart)}</a></header>',
+        series_head("../index.html", shelf_title, cfg["number"], smart),
         '<main class="shelf-book">',
         '<div class="intro">',
         f'<img class="front" src="cover.png" alt="The cover: every book in the library on one bookcase, '
@@ -914,7 +914,8 @@ def site(root, cfg, out=None, shelf_title="Bjorn Means Book"):
     (dest / "book.css").write_text((Path(__file__).parent / "shelf-site.css").read_text().replace(
         "/*FONT*/", f"'{alias(t['text'])}'"))
     (dest / "book.json").write_text(json.dumps({
-        "title": cfg["title"], "author": cfg["author"], "path": path, "books": len(made.books),
+        "title": cfg["title"], "author": cfg["author"], "number": cfg["number"],
+        "path": path, "books": len(made.books),
         "updated": datetime.date.today().isoformat(),
         "inches": [round(to_pt(cfg["page"][k]) / 72, 3) for k in ("width", "height")],
         "cover_image": "cover.png", "cover": "white-1", "title_font": alias(t["title"] or t["text"]),
