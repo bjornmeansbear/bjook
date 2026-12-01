@@ -208,6 +208,11 @@ a:hover { color: var(--color-accent-hover); }
    as a library labels its shelves. Card and ink stay put in dark mode,
    like the covers (wjerk-black on wjerk-white, 13.7:1). */
 .shelf li { position: relative; }
+/* A number with no book here yet: an empty spine, dashed, in the kit's
+   middle gray (3.6:1 on the ground: enough for a shape). Narrow, so the
+   books that are here still lead. */
+.ghost .cover { padding: 0; margin-inline: calc(var(--inch) * 0.25);
+  background: none; border: 2px dashed var(--wjerk-med-gray); border-bottom: 0; }
 .shelf .label {
   position: absolute;
   top: 100%;                                     /* the board's face starts here */
@@ -218,6 +223,7 @@ a:hover { color: var(--color-accent-hover); }
   padding: 0.125rem 0.3125rem;
   background: var(--wjerk-white);
   color: var(--wjerk-black);
+  white-space: nowrap;
 }
 
 /* A cover is the book's own page, to scale: its width and height in

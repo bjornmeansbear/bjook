@@ -367,6 +367,17 @@ def write_shelf(out, shelf_title="Bjorn Means Book", smart=True):
         f'<span class="cover-author" style="{html.escape(b["head_css"])}">{inline(b["author"], smart)}</span>'
         f"</a>{label(b)}</li>")
     shelf = "".join(cover(b) for b in books)
+    # Numbers below the highest with no book here yet stand as empty spines,
+    # labelled, in front of the books: the series as it will be.
+    numbered = [m for b in books if (m := re.fullmatch(r"(.*?)(\d+)", b.get("number", "")))]
+    if numbered:
+        prefix, width = numbered[0][1], len(numbered[0][2])
+        have = {int(m[2]) for m in numbered}
+        shelf = "".join(
+            f'<li class="ghost"><span class="cover" style="--w: 0.75; --h: 8.5" aria-hidden="true"></span>'
+            f'<span class="label"><span class="visually-hidden">{html.escape(prefix)}</span>{n:0{width}d}'
+            f'<span class="visually-hidden">: not here yet</span></span></li>'
+            for n in range(1, max(have)) if n not in have) + shelf
     (out / "index.html").write_text(web_page(
         shelf_title,
         f'<main><h1 class="site-title">{inline(shelf_title, smart)}</h1>'
