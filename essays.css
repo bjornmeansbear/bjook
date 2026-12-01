@@ -1,0 +1,246 @@
+/* essays.css — the two typesetting systems (Manutius, Brockmann), the
+   title page, table of contents, part dividers, and shared prose rules.
+   Page geometry, fonts and margin boxes are generated per-book by
+   essays.py (essays_page_css) and passed in ahead of this file, so this
+   only holds what's the same across every essays book. See RULES.md
+   "Bjook" and lectureScripts' book/README.md for the full reasoning this
+   was prototyped against before moving here. */
+
+body {
+  font-family: var(--font-text);
+  font-size: var(--size);
+  line-height: var(--leading);
+  color: var(--ink);
+  background: #fff;
+  orphans: 2;
+  widows: 2;
+}
+
+p, li, blockquote {
+  text-align: justify;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+
+a { color: var(--accent); text-decoration: none; }
+
+/* ================================================================
+   Template 1: title page
+   ================================================================ */
+section.titlepage {
+  break-after: page;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+}
+section.titlepage h1.book-title {
+  font-family: var(--font-text);
+  font-size: 2.6rem;
+  line-height: 1.1;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  margin: 0 0 1rem;
+  max-width: 90%;
+  border-bottom: 3pt solid var(--accent);
+  padding-bottom: 0.75rem;
+}
+section.titlepage p {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--brown-6);
+}
+
+/* ================================================================
+   Table of contents — page numbers via target-counter(), computed at
+   render time from the actual page each chapter lands on.
+   ================================================================ */
+nav.toc { break-after: page; }
+nav.toc h2.toc-heading {
+  font-size: 1.625rem;
+  font-weight: 400;
+  border-bottom: 1pt solid var(--ink);
+  padding-bottom: 0.5rem;
+  margin: 0 0 1rem;
+}
+p.toc-part {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+  margin: 1.25rem 0 0.375rem;
+}
+nav.toc ul { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin-bottom: 0.375rem; }
+nav.toc li a { display: block; color: var(--ink); }
+nav.toc li a::after {
+  content: leader(dotted) " " target-counter(attr(href), page);
+  color: var(--brown-6);
+}
+
+/* ================================================================
+   Template 2: part divider
+   ================================================================ */
+section.part-divider {
+  break-before: page;
+  break-after: page;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+}
+section.part-divider h1.part-title {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 1.25rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--brown-6);
+  border-top: 1pt solid var(--ink);
+  border-bottom: 1pt solid var(--ink);
+  padding: 0.75rem 0;
+  width: 100%;
+}
+
+/* ================================================================
+   Template 3: chapter. "MANUTIUS" marks the default register's rules;
+   "BROCKMANN" marks the override block for the instructional exception.
+   See essays.py:compute_visual_params for the five metrics and the
+   template-selection logic.
+   ================================================================ */
+section.chapter {
+  break-before: page;
+  line-height: var(--leading);
+  string-set: registertag attr(data-register);
+}
+section.chapter > .kicker {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--brown-6);
+  margin: 0 0 0.5rem;
+}
+section.chapter > h1 {
+  string-set: chaptertitle content();
+  font-family: var(--font-text);
+  font-weight: 400;
+  font-size: var(--h1-size);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  margin: 0 0 1.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: var(--rule-weight) solid var(--ink);
+  break-after: avoid;
+}
+
+/* ---- MANUTIUS (default) ---- */
+section.chapter p {
+  margin: 0 0 var(--para-gap);
+  text-indent: var(--indent);
+}
+section.chapter h1 + p, section.chapter h2 + p, section.chapter h3 + p,
+section.chapter h4 + p, section.chapter h5 + p, section.chapter h6 + p {
+  text-indent: 0;
+}
+section.chapter p > strong:first-child {
+  color: var(--label-color);
+  border-bottom: var(--label-border) solid var(--label-color);
+}
+
+/* ---- BROCKMANN ---- */
+section.chapter[data-template="brockmann"] {
+  font-family: var(--font-text-alt);
+  columns: 2;
+  column-gap: 1.6em;
+}
+section.chapter[data-template="brockmann"] p,
+section.chapter[data-template="brockmann"] li,
+section.chapter[data-template="brockmann"] blockquote {
+  text-align: left;
+  hyphens: none;
+  -webkit-hyphens: none;
+}
+section.chapter[data-template="brockmann"] > h1 {
+  font-family: var(--font-text-alt);
+  font-weight: 700;
+}
+section.chapter[data-template="brockmann"] > h1::before {
+  content: attr(data-index);
+  display: block;
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+  margin-bottom: 0.25rem;
+}
+section.chapter[data-template="brockmann"] p > strong:first-child {
+  color: inherit;
+  border-bottom: none;
+  font-weight: 700;
+}
+section.chapter[data-template="brockmann"] > .kicker,
+section.chapter[data-template="brockmann"] > h1 {
+  column-span: all;
+}
+
+/* ---- Cross-references: scoped to chapter/footnote prose, not left to
+   specificity — it also matches the TOC's own links (same href pattern),
+   and a bare a[href^="#ch-"] can bleed the arrow+page-number styling into
+   the TOC's leader-dots depending on the renderer's cascade resolution
+   (confirmed differing between WeasyPrint and a Chromium-based one). ---- */
+section.chapter a[href^="#ch-"],
+aside.footnotes a[href^="#ch-"] {
+  color: var(--accent);
+  border-bottom: 1pt dotted var(--accent);
+}
+section.chapter a[href^="#ch-"]::after,
+aside.footnotes a[href^="#ch-"]::after {
+  content: " \2197p." target-counter(attr(href), page);
+  font-size: 0.75em;
+  color: var(--brown-6);
+  vertical-align: super;
+}
+
+/* ---- Shared prose ---- */
+blockquote {
+  margin: 0.75rem 0;
+  padding: 0 0 0 0.75rem;
+  border-left: 2pt solid var(--accent);
+  break-inside: avoid;
+}
+blockquote p { text-indent: 0 !important; }
+
+sup.footnote-ref, a[role="doc-noteref"] { color: var(--accent); }
+aside.footnotes {
+  font-size: 0.875rem;
+  line-height: 1.2;
+  break-before: page;
+}
+aside.footnotes hr { display: none; }
+aside.footnotes p { text-indent: 0 !important; margin: 0 0 0.375rem; }
+aside.footnotes h2.notes-heading {
+  font-size: 1.625rem;
+  font-weight: 400;
+  border-bottom: 2pt solid var(--ink);
+  padding-bottom: 0.75rem;
+  margin: 0 0 1.25rem;
+}
+aside.footnotes h3.notes-chapter {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  border-top: 1pt solid var(--ink);
+  margin: 1.5rem 0 0.5rem;
+  padding-top: 0.5rem;
+  break-after: avoid;
+}
+aside.footnotes li { break-inside: avoid; margin-bottom: 0.5rem; }
+
+em { font-style: italic; }
+strong { font-weight: 700; }

@@ -1,0 +1,35 @@
+# One book of essays/chapters. Everything about the page and the fonts
+# lives here; `bjook build` reads it. Chapters themselves live in
+# chapters/*.md, listed in chapters/order.txt.
+
+kind   = "essays"
+title  = "Untitled"
+author = ""
+
+[page]                  # 6in x 9in, no bleed
+width   = "6in"
+height  = "9in"
+top     = "0.62in"
+bottom  = "0.88in"       # bottom runs larger than top -- a text block that
+inside  = "0.75in"       # sits dead-center on the page reads as a slide,
+outside = "0.55in"       # not a book. inside is the gutter (binding) side;
+                         # outside is this book's *fallback* -- apparatus
+                         # density (citations + quotations) widens or
+                         # narrows it per chapter automatically.
+
+[type]
+text      = "Gentium"          # Manutius: the serif body face
+text_alt  = "Libre Franklin"   # Brockmann: the sans face for instructional
+                               # chapters (lists, labeled moves)
+mono      = "Space Mono"       # kickers, running head, page number
+size      = "11pt"
+fonts_dir = "~/Code/libreFontLibrary/Families"
+
+[essays]
+accent = "#c53965"      # the one accent color: rubrication, the Brockmann
+                         # numeral, cross-references
+ink    = "#191513"
+
+[folio]                 # the page number; same box settings as the other
+position = "bottom-center"   # kinds (font, size, weight, position,
+                             # from_edge or drop, css) -- see README.

@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """
 bjook — plain text -> a typeset PDF and a spread preview in the browser.
-Three kinds so far, set by `kind` in book.toml: poems (the default; also a
-saddle-stitch booklet and a website), paper (a tabloid newspaper) and shelf
-(a catalogue drawn as spines on a shelf, with a wraparound cover).
+Four kinds, set by `kind` in book.toml: poems (the default; also a
+saddle-stitch booklet and a website), paper (a tabloid newspaper), shelf
+(a catalogue drawn as spines on a shelf, with a wraparound cover) and
+essays (chapters whose typesetting is computed from their own prose —
+see essays.py).
 
     bjook new ~/Code/my-book --channel <are.na-slug>
     bjook new ~/Code/my-paper --kind paper
+    bjook new ~/Code/my-essays --kind essays
     bjook fetch            # poems: pull are.na text blocks into poems/
     bjook build            # build/<slug>.pdf and preview.html
     bjook build --snap "first proof"
@@ -27,11 +30,12 @@ import shutil
 from pathlib import Path
 
 import book
+import essays
 import paper
 import poems
 import shelf
 
-KINDS = {"poems": poems, "paper": paper, "shelf": shelf}
+KINDS = {"poems": poems, "paper": paper, "shelf": shelf, "essays": essays}
 
 
 def kind_of(root):
@@ -68,9 +72,12 @@ def new(dest, kind, channel):
                                toml.read_text(), flags=re.M))
     if kind == "poems":
         (dest / "poems").mkdir(exist_ok=True)
+    if kind == "essays":
+        (dest / "chapters").mkdir(exist_ok=True)
     (dest / ".gitignore").write_text("build/\n.DS_Store\n")
     then = {"poems": "`bjook fetch` and `bjook build`", "paper": "pages/ and order.txt, then `bjook watch`",
-            "shelf": "[shelf] data and [faces], then `bjook watch`"}[kind]
+            "shelf": "[shelf] data and [faces], then `bjook watch`",
+            "essays": "chapters/*.md and chapters/order.txt, then `bjook watch`"}[kind]
     print(f"-> {dest}\n   edit book.toml, then {then}")
 
 

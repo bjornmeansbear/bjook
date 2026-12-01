@@ -1,7 +1,7 @@
 # Bjook
 
 Plain text in, a typeset PDF out, with a preview of the pages as facing
-spreads that reloads when you save. Three kinds of book, set by `kind` in
+spreads that reloads when you save. Four kinds of book, set by `kind` in
 `book.toml`:
 
 - **poems** (the default): also a booklet imposed for saddle stitch, and the
@@ -10,6 +10,8 @@ spreads that reloads when you save. Three kinds of book, set by `kind` in
   below).
 - **shelf**: a catalogue of books drawn as spines on a shelf, with an index,
   a colophon and a wraparound cover (see "Shelves" below).
+- **essays**: chapters whose typesetting is computed from their own prose,
+  not chosen by hand (see "Essays" below).
 
 The design reasoning lives in `~/Code/color-system-and-guidelines/RULES.md`,
 **"Bjook"**. This file is how to run it.
@@ -19,6 +21,10 @@ The design reasoning lives in `~/Code/color-system-and-guidelines/RULES.md`,
 - `~/Code/a-poem-a-day` — 56 poems from the are.na channel of the same name
 - `~/Code/chair-ness/paper` — the Chair-ness newspaper, first edition
 - `~/Code/library/book` — *A Library*, the books on my office shelves, from library.wjerk.shop
+- `~/Code/lectureScripts/booklet-new-design-commons` — nine essays on tools,
+  culture and ecology as commons, the essays kind's prototype (it was built
+  as its own standalone pipeline there first; see that repo's book/README.md
+  for the reasoning before it moved here)
 
 ## The code
 
@@ -29,6 +35,7 @@ The design reasoning lives in `~/Code/color-system-and-guidelines/RULES.md`,
 | `poems.py`, `book.css` | Poems: the book, the booklet, the specimen, the website (`site.css`). |
 | `paper.py`, `paper.css` | Newspapers. |
 | `shelf.py`, `shelf.css` | Shelves: spines, index, colophon, cover. |
+| `essays.py`, `essays.css` | Essays: the five content-derived metrics, the Manutius/Brockmann template choice, cross-references, footnote grouping. |
 | `kit.css` | A copy of the kit's, for the website. Re-copy it from `~/Code/color-system-and-guidelines` when the kit changes. |
 | `template/<kind>/` | What `bjook new` copies. |
 
@@ -38,7 +45,7 @@ The design reasoning lives in `~/Code/color-system-and-guidelines/RULES.md`,
 pipx install weasyprint
 pipx inject weasyprint pypdf
 brew install poppler          # pdftoppm, for the preview images
-brew install pandoc           # paper: Markdown into pages
+brew install pandoc           # paper, essays: Markdown into pages/chapters
 ```
 
 `./bjook` runs `bjook.py` on the Python inside that pipx venv. An alias
@@ -53,6 +60,7 @@ alias bjook=~/Code/bjook/bjook
 ```sh
 bjook new ~/Code/my-book --channel <are.na-slug>
 bjook new ~/Code/my-paper --kind paper
+bjook new ~/Code/my-essays --kind essays
 cd ~/Code/my-book
 
 bjook fetch                 # text blocks -> poems/*.md, listed in order.txt
@@ -183,6 +191,46 @@ included), and `[site] links`. The shared shelf shows the book as its real
 cover.
 
 `fetch` and `specimen` are for poems only so far.
+
+## Essays
+
+A chapter is a Markdown file with frontmatter (`title`, `part`, a
+`status` of `drafting`/`canonical`/`canonical-elsewhere`, and for the
+latter a `canonical` path to where the real prose actually lives — the
+build prints a plain placeholder for that chapter rather than guessing
+at an edit that's the author's call) and otherwise ordinary prose:
+footnotes, blockquotes, tables, the full Markdown pandoc understands.
+
+| | |
+|---|---|
+| `book.toml` | Page, `[type]` (`text` for Manutius, `text_alt` for Brockmann, `mono` for kickers/running head/folio), `[essays]` (`accent`, `ink`). The template lists every setting. |
+| `chapters/order.txt` | The sequence, one chapter filename per line. `#` drops a line from the book. |
+| `chapters/*.md` | One chapter each. |
+| `themes.txt` | Optional, in the book root. Phrases that recur across chapters — the first chapter to use one is left alone; every later chapter gets a link back to it, with a real computed page number. |
+| `style.css` | This book's overrides, after the tool's `essays.css`. |
+
+No `fetch`, `specimen` or `site` yet — build and watch only. `bjook build`
+prints a table of what it computed per chapter (which template, leading,
+title size, direct-address and instructional scores) before the PDF, so
+the reasoning behind the typesetting is never a black box.
+
+Five metrics, computed from each chapter's own prose and normalized
+against the book's own range, decide which of two real, historically
+grounded typesetting systems a chapter gets (not a hand-picked choice,
+and not a blend of invented values — a dial only ever produces dial-sized
+differences) and then modulate within it:
+
+- **Manutius** (the Aldine press, Venice, ~1495-1515): justified,
+  hyphenated, serif, single narrow column, the book's default.
+- **Brockmann** (Swiss International Typographic Style — Ruder,
+  Müller-Brockmann): strict grid, flush-left ragged-right, sans,
+  hierarchy from weight alone, a large grid-module numeral. Picked when
+  a chapter reads as more instructional/enumerable (labeled moves,
+  bulleted steps) than it leans on quotation or citation.
+
+Full reasoning for all five metrics and what each one drives: see
+`essays.py`'s own docstrings, or `lectureScripts/book/README.md`, where
+this was prototyped as its own standalone pipeline before moving here.
 
 ## Publishing the site
 
