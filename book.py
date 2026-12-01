@@ -186,13 +186,6 @@ def inline(text, smart):
 # ----------------------------------------------------------------- fonts
 
 @functools.cache
-def series_head(href, shelf_title, number, smart=True):
-    """The top of a book's web page: the shelf's name, linking back to it,
-    then the book's number in the series."""
-    n = f'<span class="number">{html.escape(number)}</span>' if number else ""
-    return f'<header class="head"><a href="{href}">{inline(shelf_title, smart)}</a>{n}</header>'
-
-
 def scan_fonts(directory):
     """Every .ttf/.otf under a directory -> (family, weight, italic, variable
     weight range or None, path). Reads the font's own name table, since one

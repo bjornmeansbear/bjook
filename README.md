@@ -32,7 +32,8 @@ The design reasoning lives in `~/Code/color-system-and-guidelines/RULES.md`,
 |---|---|
 | `bjook.py` | The commands. Reads `kind` and hands off. |
 | `book.py` | What every kind shares: `book.toml`, typographer's marks, fonts, `@page` rules and margin boxes, rendering, the preview, snapshots, `watch`. |
-| `poems.py`, `book.css` | Poems: the book, the booklet, the specimen, the website (`site.css`). |
+| `web.py`, `site.css` | The website every kind shares: a book's folder and `book.json`, its fonts cut for the web, the shelf at the front, the page about Bjook. |
+| `poems.py`, `book.css` | Poems: the book, the booklet, the specimen, the poems' web pages. |
 | `paper.py`, `paper.css` | Newspapers. |
 | `shelf.py`, `shelf.css` | Shelves: spines, index, colophon, cover. |
 | `essays.py`, `essays.css` | Essays: the five content-derived metrics, the Manutius/Brockmann template choice, cross-references, footnote grouping. |

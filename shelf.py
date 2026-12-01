@@ -23,12 +23,15 @@ import html
 import io
 import json
 import re
+import shutil
+import subprocess
 import unicodedata
 from pathlib import Path
 from types import SimpleNamespace
 
-from book import (series_head, alias, all_faces, book_families, die, document, page_css, rasterize,
+from book import (inline, alias, all_faces, book_families, die, document, page_css, rasterize,
                   render, smarten, snapshot, stamp_now, to_pt, write_preview)
+from web import book_folder, finish_book, series_head, web_page
 from paper import markdown
 
 DEFAULTS = {
@@ -805,21 +808,12 @@ def site(root, cfg, out=None, shelf_title="Bjorn Means Book"):
     that scrolls sideways (on screen too the shelf keeps going), the files
     to read and to print it, and links. The shelf at the front of the site
     gets the book's real cover."""
-    import shutil, subprocess
     from pypdf import PdfReader
-    from poems import web_page, web_fonts, write_shelf
-    from book import slugify, inline
     made = build(root, cfg, quiet=True)
     cfg = made.cfg
     w = cfg["site"]
     smart = cfg["shelf"]["smart_quotes"]
-    out = Path(out).expanduser().resolve() if out else root / "build" / "site"
-    path = w["path"] or slugify(cfg["title"])
-    dest = out / path
-    if dest.exists() and not (dest / "book.json").is_file():
-        die(f"{dest} exists and isn't a book this tool wrote — not replacing it")
-    shutil.rmtree(dest, ignore_errors=True)
-    (dest / "fonts").mkdir(parents=True)
+    out, path, dest = book_folder(root, cfg, out)
     (dest / "spreads").mkdir()
     build_dir, slug = root / "build", cfg["slug"]
     e = html.escape
@@ -907,18 +901,11 @@ def site(root, cfg, out=None, shelf_title="Bjorn Means Book"):
     page_html = web_page(cfg["title"], body, ["../kit.css", "../bjook.css", "fonts.css", "book.css"],
                          cfg["author"], f'{len(made.books)} books drawn as spines on one shelf',
                          frame="page wide")
-    (dest / "index.html").write_text(page_html)
-    chars = {ord(ch) for ch in html.unescape(page_html)} | set(range(0x20, 0x7F))
-    (dest / "fonts.css").write_text(web_fonts(cfg, dest / "fonts", chars) + "\n")
     t = cfg["type"]
     (dest / "book.css").write_text((Path(__file__).parent / "shelf-site.css").read_text().replace(
         "/*FONT*/", f"'{alias(t['text'])}'"))
-    (dest / "book.json").write_text(json.dumps({
-        "title": cfg["title"], "author": cfg["author"], "number": cfg["number"],
-        "path": path, "books": len(made.books),
-        "updated": datetime.date.today().isoformat(),
-        "inches": [round(to_pt(cfg["page"][k]) / 72, 3) for k in ("width", "height")],
-        "cover_image": "cover.png", "cover": "white-1", "title_font": alias(t["title"] or t["text"]),
-        "head_font": alias(t["text"]), "head_weight": 400, "head_css": ""}, indent=2) + "\n")
     print(f"-> {dest / 'index.html'}\n   {len(pics)} spreads, {len(files)} files to download")
-    write_shelf(out, shelf_title, smart)
+    finish_book(out, dest, cfg, {"index.html": page_html}, {
+        "books": len(made.books), "cover_image": "cover.png", "cover": "white-1",
+        "title_font": alias(t["title"] or t["text"]), "head_font": alias(t["text"]),
+        "head_weight": 400, "head_css": ""}, shelf_title, smart)
