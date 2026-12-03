@@ -123,6 +123,7 @@ section.chapter > .kicker {
   letter-spacing: 0.06em;
   color: var(--brown-6);
   margin: 0 0 0.5rem;
+  text-indent: 0;          /* it's a <p>, so it would pick up the Manutius indent */
 }
 section.chapter > h1 {
   string-set: chaptertitle content();
@@ -215,7 +216,11 @@ blockquote {
 blockquote p { text-indent: 0 !important; }
 
 sup.footnote-ref, a[role="doc-noteref"] { color: var(--accent); }
+/* A raised superscript otherwise pushes its line down, opening a gap in
+   the leading wherever a note falls. Raise it without changing the line box. */
+sup { vertical-align: baseline; position: relative; top: -0.45em; line-height: 0; }
 aside.footnotes {
+  string-set: chaptertitle "Notes", registertag "";
   font-size: 0.875rem;
   line-height: 1.2;
   break-before: page;
