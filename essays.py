@@ -52,6 +52,10 @@ DEFAULTS = {
         "accent": "#c53965",       # the one accent color (rubrication, the
                                    # Brockmann numeral, cross-references)
         "ink": "#191513",
+        "source": "",              # a git repo the book is drawn from; its
+                                   # last commit dates the edition
+        "date": "",                # the edition's date; empty = the source's
+                                   # last commit, or no date without a source
     },
 }
 
@@ -65,6 +69,38 @@ BLOCKQUOTE_LINE_RE = re.compile(r'^>\s?(.*)$', re.M)
 FOOTNOTE_LABEL_RE = re.compile(r'\[\^([\w-]+)\]')
 
 BROWN_6 = (88, 81, 78)
+
+
+# ---------------------------------------------------------------- edition
+
+def edition(cfg):
+    """The edition's date and the source commit it was drawn from, so a book
+    rebuilt after its source changes is visibly a new edition (as A Library
+    carries the date of its catalog). [essays] date wins when set; otherwise
+    the date of the source repo's last commit. Without a source, no date."""
+    import subprocess
+    from pathlib import Path
+    e = cfg["essays"]
+    date, commit = e["date"], ""
+    if e["source"]:
+        repo = Path(e["source"]).expanduser()
+        try:
+            out = subprocess.run(["git", "-C", str(repo), "log", "-1", "--format=%cs %h"],
+                                 capture_output=True, text=True, check=True).stdout.split()
+        except (OSError, subprocess.CalledProcessError):
+            die(f"[essays] source = {e['source']!r} isn't a git repo with a commit")
+        date = date or out[0]
+        commit = out[1]
+        dirty = subprocess.run(["git", "-C", str(repo), "status", "--porcelain"],
+                               capture_output=True, text=True).stdout.strip()
+        if dirty:
+            print(f"   note: {repo.name} has uncommitted changes; the edition "
+                  f"names commit {commit}, which doesn't include them")
+    return date, commit
+
+
+def fill(body, date, commit):
+    return body.replace("{date}", date or "TK").replace("{commit}", commit or "TK")
 
 
 # --------------------------------------------------------------- sequence
@@ -109,8 +145,19 @@ def strip_todo_block(body):
 
 # ------------------------------------------------------------ text analysis
 
+def prose_only(body):
+    """The chapter's prose, without the things that aren't prose: fenced
+    code, HTML tags (raw HTML examples keep their visible text, which a
+    reader does read), and inline code. Without this a chapter full of
+    drawn examples scores as long rambling sentences of markup."""
+    body = re.sub(r'^```.*?^```[ \t]*$', '', body, flags=re.S | re.M)
+    body = re.sub(r'<[^>]+>', ' ', body)
+    return re.sub(r'`[^`]*`', 'code', body)
+
+
 def analyze(body):
     """Raw per-chapter metrics, all computed from the chapter's own prose."""
+    body = prose_only(body)
     words = WORD_RE.findall(body)
     word_count = len(words) or 1
     sentences = [s for s in SENTENCE_SPLIT_RE.split(body) if s.strip()]
@@ -257,11 +304,13 @@ def group_footnotes(html_text, chapters):
     note_count items at a time, in order) with a heading naming the
     chapter, continuing the numbering across groups via a CSS counter
     (WeasyPrint ignores the HTML `start` attribute on <ol>, confirmed)."""
-    m = re.search(r'<aside id="footnotes"[^>]*>.*?<ol>(.*?)</ol>\s*</aside>',
+    # pandoc 3 wraps the notes in <section id="footnotes">; older ones
+    # used <aside>. Either way it becomes the <aside> built below.
+    m = re.search(r'<(aside|section) id="footnotes"[^>]*>.*?<ol>(.*?)</ol>\s*</\1>',
                  html_text, re.S)
     if not m:
         return html_text
-    lis = re.findall(r'<li id="fn\d+".*?</li>', m.group(1), re.S)
+    lis = re.findall(r'<li id="fn\d+".*?</li>', m.group(2), re.S)
     if not lis:
         return html_text
     out = ['<h2 class="notes-heading">Notes</h2>']
@@ -325,10 +374,11 @@ def load_chapters(root):
     return chapters
 
 
-def assembled_markdown(cfg, chapters):
+def assembled_markdown(cfg, chapters, date=""):
     out = ['<section class="titlepage">\n\n',
           f"# {cfg['title']} {{.book-title}}\n\n",
           f"*{cfg['author']}*\n\n" if cfg["author"] else "",
+          f'<p class="edition">{date}</p>\n\n' if date else "",
           "</section>\n\n",
           '<nav class="toc">\n\n', "## Contents {.toc-heading}\n\n"]
     prev_part = None
@@ -412,6 +462,9 @@ section.chapter[data-index="{c['num']}"] {{ page: ch-page-{c['num']}; }}
 
 def build(root, cfg, snap=None, quiet=False):
     chapters = load_chapters(root)
+    date, commit = edition(cfg)
+    for c in chapters:
+        c["body"] = fill(c["body"], date, commit)
     compute_visual_params(chapters, hex_to_rgb(cfg["essays"]["accent"]))
 
     if not quiet:
@@ -424,7 +477,7 @@ def build(root, cfg, snap=None, quiet=False):
                   f"{c['bold_lead_per_1000']:<9.2f} {v['leading']:<8.3f} {v['h1_size_rem']:.3f}")
 
     smart = True
-    markdown_text = assembled_markdown(cfg, chapters)
+    markdown_text = assembled_markdown(cfg, chapters, date)
     body = pandoc(markdown_text, smart, "+pipe_tables+hard_line_breaks+autolink_bare_uris")
     body = group_footnotes(body, chapters)
 
@@ -438,7 +491,7 @@ def build(root, cfg, snap=None, quiet=False):
     out = root / "build"
     out.mkdir(exist_ok=True)
     (out / "essays.html").write_text(page_html)
-    pdf = out / f"{cfg['slug']}.pdf"
+    pdf = out / (f"{cfg['slug']}-{date}.pdf" if date else f"{cfg['slug']}.pdf")
     doc.write_pdf(pdf)
 
     stamp = stamp_now()
@@ -449,6 +502,8 @@ def build(root, cfg, snap=None, quiet=False):
     page_of = page_of_anchors(doc)
     brockmann = sum(1 for c in chapters if c["vis"]["template"] == "brockmann")
     if not quiet:
+        if date:
+            print(f"   edition {date}" + (f", source commit {commit}" if commit else ""))
         print(f"-> {pdf}  ({len(doc.pages)} pages, {brockmann} brockmann / "
               f"{len(chapters) - brockmann} manutius)")
         print(f"-> {out / 'preview.html'}")

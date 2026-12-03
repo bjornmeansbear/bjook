@@ -203,7 +203,12 @@ def pandoc(text, smart, extensions=""):
         die(f"pandoc failed:\n{out.stderr}")
     if not smart:
         return out.stdout
-    return re.sub(r">([^<]+)<", lambda m: ">" + space_dashes(m.group(1)) + "<", out.stdout)
+    # Code keeps its marks: `--color-accent` is a name, not a dash. pandoc's
+    # smart already leaves code alone; this keeps space_dashes off it too.
+    parts = re.split(r"(<pre\b.*?</pre>|<code\b.*?</code>)", out.stdout, flags=re.S)
+    return "".join(part if i % 2 else
+                   re.sub(r">([^<]+)<", lambda m: ">" + space_dashes(m.group(1)) + "<", part)
+                   for i, part in enumerate(parts))
 
 
 def inline(text, smart):

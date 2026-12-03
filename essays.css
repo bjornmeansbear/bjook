@@ -244,3 +244,17 @@ aside.footnotes li { break-inside: avoid; margin-bottom: 0.5rem; }
 
 em { font-style: italic; }
 strong { font-weight: 700; }
+
+/* The edition's date under the author, set like the author line, so a
+   rebuilt book is visibly a new edition. */
+section.titlepage p.edition {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  letter-spacing: 0.06em;
+  color: var(--brown-6);
+  margin-top: 0.25rem;
+}
+
+/* pandoc's back-link from a note to its reference does nothing on paper,
+   and its arrow (↩) isn't in most text faces. */
+.footnotes a.footnote-back { display: none; }

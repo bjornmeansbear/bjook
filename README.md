@@ -21,6 +21,8 @@ The design reasoning lives in `~/Code/color-system-and-guidelines/RULES.md`,
 - `~/Code/a-poem-a-day` — 56 poems from the are.na channel of the same name
 - `~/Code/chair-ness/paper` — the Chair-ness newspaper, first edition
 - `~/Code/library/book` — *A Library*, the books on my office shelves, from library.wjerk.shop
+- `~/Code/wjerk-design-systems` — *Wjerk Design Systems*, a field guide to the design
+  system with drawn examples, dated by the rules repo's last commit
 - `~/Code/lectureScripts/booklet-new-design-commons` — nine essays on tools,
   culture and ecology as commons, the essays kind's prototype (it was built
   as its own standalone pipeline there first; see that repo's book/README.md
@@ -210,6 +212,14 @@ footnotes, blockquotes, tables, the full Markdown pandoc understands.
 | `chapters/*.md` | One chapter each. |
 | `themes.txt` | Optional, in the book root. Phrases that recur across chapters — the first chapter to use one is left alone; every later chapter gets a link back to it, with a real computed page number. |
 | `style.css` | This book's overrides, after the tool's `essays.css`. |
+
+**Editions.** A book drawn from a source that keeps changing (a rules
+file, a catalog) is dated by it. `[essays] source` names a git repo; the
+edition's date is its last commit, or `[essays] date` set by hand. The
+date prints under the author on the title page, `{date}` and `{commit}`
+fill in anywhere in a chapter, and the PDF is `build/<slug>-<date>.pdf`,
+so editions sit side by side. Without a source or a date the book is
+undated and the PDF is `<slug>.pdf`, as before.
 
 No `fetch`, `specimen` or `site` yet — build and watch only. `bjook build`
 prints a table of what it computed per chapter (which template, leading,
