@@ -106,8 +106,11 @@ def fill(body, date, commit):
 # --------------------------------------------------------------- sequence
 
 def ordered_chapters(root):
-    """order.txt: one chapter filename per line, in chapters/, top to
-    bottom. # starts a comment or drops a line from the book."""
+    """order.txt: one chapter path per line, top to bottom. A bare filename
+    resolves inside chapters/; a path containing a "/" resolves relative to
+    the book's own root instead, so an entry can point at a file that lives
+    elsewhere entirely -- another project's folder, a lecture script --
+    without copying it in. # starts a comment or drops a line from the book."""
     order = root / "chapters" / "order.txt"
     if not order.is_file():
         die("no chapters/order.txt — list chapter filenames in it, one per line")
@@ -116,9 +119,10 @@ def ordered_chapters(root):
         name = line.split("#", 1)[0].split()
         if not name:
             continue
-        path = root / "chapters" / name[0]
+        entry = name[0]
+        path = root / entry if "/" in entry else root / "chapters" / entry
         if not path.is_file():
-            die(f"order.txt lists {name[0]}, but chapters/{name[0]} doesn't exist")
+            die(f"order.txt lists {entry}, but {path} doesn't exist")
         out.append(path)
     if not out:
         die("chapters/order.txt lists no chapters")
@@ -514,4 +518,4 @@ def build(root, cfg, snap=None, quiet=False):
 
 def sources(root):
     return [root / "book.toml", root / "chapters" / "order.txt", root / "style.css",
-            root / "themes.txt", *(root / "chapters").glob("*.md")]
+            root / "themes.txt", *ordered_chapters(root)]

@@ -208,7 +208,7 @@ footnotes, blockquotes, tables, the full Markdown pandoc understands.
 | | |
 |---|---|
 | `book.toml` | Page, `[type]` (`text` for Manutius, `text_alt` for Brockmann, `mono` for kickers/running head/folio), `[essays]` (`accent`, `ink`). The template lists every setting. |
-| `chapters/order.txt` | The sequence, one chapter filename per line. `#` drops a line from the book. |
+| `chapters/order.txt` | The sequence, one chapter path per line. `#` drops a line from the book. A bare name lives in `chapters/`; a path with a `/` in it resolves from the book's own root instead, so a chapter can point at a file that lives somewhere else entirely — another project's folder, a lecture script — without copying it in. |
 | `chapters/*.md` | One chapter each. |
 | `themes.txt` | Optional, in the book root. Phrases that recur across chapters — the first chapter to use one is left alone; every later chapter gets a link back to it, with a real computed page number. |
 | `style.css` | This book's overrides, after the tool's `essays.css`. |

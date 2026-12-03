@@ -1,4 +1,7 @@
 # One chapter filename per line, in reading order. # starts a comment or
-# drops a line from the book.
+# drops a line from the book. A bare name lives in this folder; a path
+# with a "/" in it (e.g. ../../some-other-project/chapter.md) resolves
+# relative to the book's root instead, so a chapter can point at a file
+# that lives elsewhere without copying it in.
 
 00-start-here.md
